@@ -5,6 +5,7 @@ import { CHARACTER_WEBP_BASE64 } from "./character_image.js";
 import { orderPublicGateways, readGatewayConfig } from "./gateway-config.js";
 import { thumbnailR2Key } from "./lifecycle-model.js";
 import { DELIVERY_EXT_RE, isAudioExt, isVideoExt } from "./media-types.js";
+import { evaluateR2Offload } from "./delivery-policy.js";
 
 let characterWebpBytes = null;
 function getCharacterWebpBytes() {
@@ -905,9 +906,10 @@ export async function onRequest(context) {
         // Unauthenticated, non-expiring R2 video/audio under `objects/` can
         // 307-redirect to the matching R2 custom domain so 206 Range seeks
         // bypass Worker/KV quotas while preserving R2->Kubo fallback via head().
-        const r2PublicOrigin = (!hasPassword && !expiresTimestamp && (isVideo || isAudio) && r2Key.startsWith("objects/"))
-          ? resolveR2PublicOrigin(env, requestHost)
-          : null;
+        const r2PublicOrigin = evaluateR2Offload({
+          hasPassword, expiresTimestamp, ext: extLower, r2Key,
+          resolveOrigin: () => resolveR2PublicOrigin(env, requestHost),
+        });
         if (r2PublicOrigin) {
           const head = await env.R2_BUCKET.head(r2Key).catch(() => null);
           if (head) {
