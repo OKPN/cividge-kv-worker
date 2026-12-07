@@ -1064,23 +1064,33 @@ export async function onRequest(context) {
   // Origin-protection cache is independent of the public Cache Policy.
   // Cached bytes do not attest a live Filebase/Kubo Placement or prevent GC.
   const UPSTREAM_CACHE_SECONDS = capCacheToExpiry(isUnpinned ? (7 * 86400) : 31536000, expiresTimestamp);
+  // Total wall-clock budget for the whole gateway fallback chain
+  // (candidates x gateways x attempts). Without it, serial 6s timeouts
+  // could stack to ~250s. Exhaustion lands on the same origin-
+  // unavailable response as an all-gateways failure (503, no-store).
+  const IPFS_FALLBACK_BUDGET_MS = 25000;
 
   let upstreamResponse = null;
   const maxFetchAttempts = isWithinGracePeriod ? 2 : 1; // 30秒以内の初期同期なら1回自動リトライ
+  const fallbackDeadline = Date.now() + IPFS_FALLBACK_BUDGET_MS;
 
   for (let attempt = 0; attempt < maxFetchAttempts; attempt++) {
+    if (Date.now() >= fallbackDeadline) break;
     if (attempt > 0) {
       // 1回目の失敗後、1.2秒待機して Filebase のインデックス完了を待つ
       await new Promise(r => setTimeout(r, 1200));
     }
 
     for (const candidate of candidates) {
+      if (Date.now() >= fallbackDeadline) break;
       for (const gw of orderedGateways) {
+        const remainingMs = fallbackDeadline - Date.now();
+        if (remainingMs <= 0) break;
         try {
           upstreamResponse = await fetch(`${gw}/${candidate}`, {
             method: isHead ? "HEAD" : "GET",
             redirect: "follow",
-            signal: AbortSignal.timeout(6000),
+            signal: AbortSignal.timeout(Math.min(6000, remainingMs)),
             headers: {
               "User-Agent": "Cividge-KV-Relay/1.0",
               ...(request.headers.get("Range") ? { "Range": request.headers.get("Range") } : {}),
