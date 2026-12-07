@@ -1,6 +1,6 @@
 import { test } from "node:test";
 import assert from "node:assert/strict";
-import { evaluateR2Offload } from "../delivery-policy.js";
+import { evaluateR2Offload } from "../delivery.js";
 
 const ORIGIN = "https://r2-cdn.example";
 const base = {

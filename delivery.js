@@ -4,8 +4,7 @@
 import { CHARACTER_WEBP_BASE64 } from "./character_image.js";
 import { orderPublicGateways, readGatewayConfig } from "./gateway-config.js";
 import { thumbnailR2Key } from "./lifecycle-model.js";
-import { DELIVERY_EXT_RE, MIME_TYPES, isAudioExt, isVideoExt } from "./media-types.js";
-import { evaluateR2Offload } from "./delivery-policy.js";
+import { DELIVERY_EXT_RE, MIME_TYPES, isAudioExt, isStreamMediaExt, isVideoExt } from "./media-types.js";
 
 let characterWebpBytes = null;
 function getCharacterWebpBytes() {
@@ -427,6 +426,20 @@ function wantsHumanNotFound(request) {
 // Internal Cache API keys are versioned at a clean KV/DO authority cutover.
 // The public URL and canonical Link key do not change.
 const DELIVERY_CACHE_EPOCH = "6";
+// R2 offload: unauthenticated, non-expiring stream media stored under
+// objects/ may be 307-redirected to the matching R2 custom domain so Range
+// seeks bypass Worker/KV quotas. Every condition is required. The caller
+// still confirms physical presence with R2 head() before redirecting, and
+// resolveOrigin runs only after the cheap local conditions pass (the
+// original short-circuit order is preserved).
+export function evaluateR2Offload({ hasPassword, expiresTimestamp, ext, r2Key, resolveOrigin }) {
+  if (hasPassword) return null;
+  if (expiresTimestamp) return null;
+  if (!isStreamMediaExt(ext)) return null;
+  if (!String(r2Key || "").startsWith("objects/")) return null;
+  return resolveOrigin() || null;
+}
+
 export function deliveryCacheRequest(request, projectionFingerprint = "") {
   const url = new URL(request.url);
   const representations = ["preview", "raw", "thumb"].filter(name => url.searchParams.has(name));
