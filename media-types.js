@@ -8,12 +8,14 @@
 // the README design (origin defense). The 2026-11-12 review also removed
 // the silent rename of unknown extensions to .webp.
 
-export const IMAGE_EXTS = ["jpg", "jpeg", "png", "webp", "gif", "avif", "jxl", "bmp", "ico"];
 export const VIDEO_EXTS = ["mp4", "webm", "mov", "m4v", "avi", "ogv"];
 export const AUDIO_EXTS = ["mp3", "wav", "ogg", "m4a", "flac", "aac"];
 export const STREAM_MEDIA_EXTS = [...VIDEO_EXTS, ...AUDIO_EXTS];
-export const DOCUMENT_EXTS = ["pdf", "txt", "md", "json", "csv"];
-export const ALLOWED_EXTS = [...IMAGE_EXTS, ...VIDEO_EXTS, ...AUDIO_EXTS, ...DOCUMENT_EXTS];
+export const ALLOWED_EXTS = [
+  "jpg", "jpeg", "png", "webp", "gif", "avif", "jxl", "bmp", "ico",
+  ...VIDEO_EXTS, ...AUDIO_EXTS,
+  "pdf", "txt", "md", "json", "csv",
+];
 
 // Matches exactly the ALLOWED_EXTS set (jpg/jpeg via jpe?g).
 export const DELIVERY_EXT_RE = /\.(webp|png|jpe?g|gif|jxl|avif|bmp|ico|mp4|webm|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac|pdf|txt|md|json|csv)$/i;

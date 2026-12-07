@@ -4,8 +4,6 @@ import {
   ALLOWED_EXTS,
   AUDIO_EXTS,
   DELIVERY_EXT_RE,
-  DOCUMENT_EXTS,
-  IMAGE_EXTS,
   STREAM_MEDIA_EXTS,
   VIDEO_EXTS,
   isAudioExt,
@@ -14,9 +12,14 @@ import {
   MIME_TYPES,
 } from "../media-types.js";
 
-test("ALLOWED_EXTS is exactly the union of the four groups, without duplicates", () => {
-  const union = [...IMAGE_EXTS, ...VIDEO_EXTS, ...AUDIO_EXTS, ...DOCUMENT_EXTS];
-  assert.deepEqual([...ALLOWED_EXTS].sort(), [...union].sort());
+test("ALLOWED_EXTS is exactly the pinned 26-extension set, without duplicates", () => {
+  const expected = [
+    "jpg", "jpeg", "png", "webp", "gif", "avif", "jxl", "bmp", "ico",
+    "mp4", "webm", "mov", "m4v", "avi", "ogv",
+    "mp3", "wav", "ogg", "m4a", "flac", "aac",
+    "pdf", "txt", "md", "json", "csv",
+  ];
+  assert.deepEqual([...ALLOWED_EXTS].sort(), [...expected].sort());
   assert.equal(new Set(ALLOWED_EXTS).size, ALLOWED_EXTS.length);
 });
 
