@@ -4,6 +4,7 @@
 import { CHARACTER_WEBP_BASE64 } from "./character_image.js";
 import { orderPublicGateways, readGatewayConfig } from "./gateway-config.js";
 import { thumbnailR2Key } from "./lifecycle-model.js";
+import { DELIVERY_EXT_RE, isAudioExt, isVideoExt } from "./media-types.js";
 
 let characterWebpBytes = null;
 function getCharacterWebpBytes() {
@@ -663,8 +664,7 @@ export async function onRequest(context) {
     return renderNotFoundResponse(request, 300, context);
   }
 
-  const extMatch = pathname.match(/\.(webp|png|jpe?g|gif|jxl|avif|bmp|ico|mp4|webm|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac|pdf|txt|md|json|csv)$/i) ||
-                   filename.match(/\.(webp|png|jpe?g|gif|jxl|avif|bmp|ico|mp4|webm|mov|m4v|avi|ogv|mp3|wav|ogg|m4a|flac|aac|pdf|txt|md|json|csv)$/i);
+  const extMatch = pathname.match(DELIVERY_EXT_RE) || filename.match(DELIVERY_EXT_RE);
   if (!extMatch) {
     return renderNotFoundResponse(request, 86400, context);
   }
@@ -820,7 +820,7 @@ export async function onRequest(context) {
   if (previewRequested) {
     // Public delivery still performs exactly one canonical Link KV lookup.
     // This dependent representation inherits Link expiry and password gating.
-    if (!["mp4", "webm", "mov", "m4v", "avi", "ogv"].includes(extMatch[1].toLowerCase())) {
+    if (!isVideoExt(extMatch[1])) {
       return new Response("No video preview", { status: 404, headers: { "Cache-Control": "no-store" } });
     }
     let expectedKey;
@@ -900,8 +900,8 @@ export async function onRequest(context) {
       try {
         const r2Key = meta.s3Key || meta.k_s3 || filename;
         const extLower = extMatch[1].toLowerCase();
-        const isVideo = ["mp4", "webm", "mov", "m4v", "avi", "ogv"].includes(extLower);
-        const isAudio = ["mp3", "wav", "ogg", "m4a", "flac", "aac"].includes(extLower);
+        const isVideo = isVideoExt(extLower);
+        const isAudio = isAudioExt(extLower);
         // Unauthenticated, non-expiring R2 video/audio under `objects/` can
         // 307-redirect to the matching R2 custom domain so 206 Range seeks
         // bypass Worker/KV quotas while preserving R2->Kubo fallback via head().
@@ -1112,8 +1112,8 @@ export async function onRequest(context) {
   setImageDimensionHeaders(headers, meta);
 
   // Public browser/edge cache is independent of the upstream gateway fetch cache.
-  const isVideo = ["mp4", "webm", "mov", "m4v", "avi", "ogv"].includes(extMatch[1].toLowerCase());
-  const isAudio = ["mp3", "wav", "ogg", "m4a", "flac", "aac"].includes(extMatch[1].toLowerCase());
+  const isVideo = isVideoExt(extMatch[1]);
+  const isAudio = isAudioExt(extMatch[1]);
   const cacheLifetimes = publicMediaCacheLifetimes(env, {
     cachePolicy: meta.cp || "BOARD",
     isVideoOrAudio: isVideo || isAudio,

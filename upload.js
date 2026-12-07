@@ -7,6 +7,7 @@ import { BlackHoleBlockstore } from "blockstore-core";
 import { callLinkBinding } from "./link-binding-api.js";
 import { callLifecycle, isManagedRpcCidPinned } from "./lifecycle-api.js";
 import { objectIdFromBytes } from "./object-id.js";
+import { ALLOWED_EXTS } from "./media-types.js";
 
 export async function onRequestOptions() {
   return new Response(null, {
@@ -37,16 +38,6 @@ export async function onRequestGet(context) {
 // 許可拡張子一覧。配信側 (delivery.js) のホワイトリストと一致させること:
 // ここで許可した拡張子は必ず配信できなければならない。「アップロードは
 // 成功するが配信は常時 404」という組合せを作らない。アーカイブ形式
-// (zip/7z/rar/tar/gz) と実行ファイルは README の設計通りブロックする
-// (origin defense)。2026-11-12 のレビューで、アーカイブを許可しながら
-// 配信できない不整合と、未知拡張子の黙った .webp 化を是正した。
-const ALLOWED_EXTS = [
-  "jpg", "jpeg", "png", "webp", "gif", "avif", "jxl", "bmp", "ico",
-  "mp4", "webm", "ogv", "mov", "m4v", "avi",
-  "mp3", "wav", "ogg", "m4a", "flac", "aac",
-  "pdf", "txt", "md", "json", "csv"
-];
-
 const MIME_MAP = {
   jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
   gif: "image/gif", avif: "image/avif", jxl: "image/jxl", bmp: "image/bmp", ico: "image/x-icon",
