@@ -1,5 +1,7 @@
 # システム不変条件 (System Invariants)
 
+> Mirroring rule: this document and `cividge/INVARIANTS.md` intentionally mirror 29 shared sections (each repo stands alone for BYOC). An edit to a shared section must land in both. The frontend repo's `test/cross-repo-parity.test.js` guards the shared id set and the FIFO retirement section against drift.
+
 ## Password gate / cache boundary
 
 - **[INV-INVALID-ADDRESS-DOES-NOT-REACH-ORIGIN]** Invalid routing/address
