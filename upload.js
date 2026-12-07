@@ -7,7 +7,7 @@ import { BlackHoleBlockstore } from "blockstore-core";
 import { callLinkBinding } from "./link-binding-api.js";
 import { callLifecycle, isManagedRpcCidPinned } from "./lifecycle-api.js";
 import { objectIdFromBytes } from "./object-id.js";
-import { ALLOWED_EXTS } from "./media-types.js";
+import { ALLOWED_EXTS, MIME_TYPES } from "./media-types.js";
 
 export async function onRequestOptions() {
   return new Response(null, {
@@ -38,13 +38,6 @@ export async function onRequestGet(context) {
 // 許可拡張子一覧。配信側 (delivery.js) のホワイトリストと一致させること:
 // ここで許可した拡張子は必ず配信できなければならない。「アップロードは
 // 成功するが配信は常時 404」という組合せを作らない。アーカイブ形式
-const MIME_MAP = {
-  jpg: "image/jpeg", jpeg: "image/jpeg", png: "image/png", webp: "image/webp",
-  gif: "image/gif", avif: "image/avif", jxl: "image/jxl", bmp: "image/bmp", ico: "image/x-icon",
-  mp4: "video/mp4", webm: "video/webm", mov: "video/quicktime",
-  mp3: "audio/mpeg", wav: "audio/wav", ogg: "audio/ogg",
-  pdf: "application/pdf"
-};
 
 // One decimal 80 MB limit across browser, multipart and raw-body uploads.
 export const MAX_UPLOAD_BYTES = 80 * 1000 * 1000;
@@ -472,7 +465,7 @@ export async function onRequestPost(context) {
         headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
     }
-    contentType = contentType || MIME_MAP[ext] || "application/octet-stream";
+    contentType = contentType || MIME_TYPES[ext] || "application/octet-stream";
 
     // 3. 命名ルールに基づく shortKey の生成 (random / original / date_random)
     const namingRule = (url.searchParams.get("naming") || request.headers.get("X-Upload-Naming") || "random").toLowerCase();

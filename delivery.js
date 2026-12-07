@@ -4,7 +4,7 @@
 import { CHARACTER_WEBP_BASE64 } from "./character_image.js";
 import { orderPublicGateways, readGatewayConfig } from "./gateway-config.js";
 import { thumbnailR2Key } from "./lifecycle-model.js";
-import { DELIVERY_EXT_RE, isAudioExt, isVideoExt } from "./media-types.js";
+import { DELIVERY_EXT_RE, MIME_TYPES, isAudioExt, isVideoExt } from "./media-types.js";
 import { evaluateR2Offload } from "./delivery-policy.js";
 
 let characterWebpBytes = null;
@@ -1134,36 +1134,9 @@ export async function onRequest(context) {
     headers.set("Content-Range", contentRange);
   }
 
-  const mimeMap = {
-    webp: "image/webp",
-    png: "image/png",
-    jpg: "image/jpeg",
-    jpeg: "image/jpeg",
-    gif: "image/gif",
-    jxl: "image/jxl",
-    avif: "image/avif",
-    bmp: "image/bmp",
-    ico: "image/x-icon",
-    mp4: "video/mp4",
-    webm: "video/webm",
-    mov: "video/quicktime",
-    m4v: "video/mp4",
-    avi: "video/x-msvideo",
-    ogv: "video/ogg",
-    mp3: "audio/mpeg",
-    wav: "audio/wav",
-    ogg: "audio/ogg",
-    m4a: "audio/mp4",
-    flac: "audio/flac",
-    aac: "audio/aac",
-    pdf: "application/pdf",
-    txt: "text/plain; charset=utf-8",
-    md: "text/markdown; charset=utf-8",
-    json: "application/json; charset=utf-8",
-    csv: "text/csv; charset=utf-8",
-  };
+
   const ext = extMatch[1].toLowerCase();
-  headers.set("Content-Type", mimeMap[ext] || upstreamResponse.headers.get("content-type") || "application/octet-stream");
+  headers.set("Content-Type", MIME_TYPES[ext] || upstreamResponse.headers.get("content-type") || "application/octet-stream");
 
   const res = new Response(isHead ? null : upstreamResponse.body, {
     status: upstreamResponse.status,  // 200 or 206 をそのまま返す

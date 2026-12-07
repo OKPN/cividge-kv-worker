@@ -11,6 +11,7 @@ import {
   isAudioExt,
   isStreamMediaExt,
   isVideoExt,
+  MIME_TYPES,
 } from "../media-types.js";
 
 test("ALLOWED_EXTS is exactly the union of the four groups, without duplicates", () => {
@@ -44,4 +45,12 @@ test("predicates are case-insensitive and tolerate empty input", () => {
   assert.equal(isStreamMediaExt("webp"), false);
   assert.equal(isVideoExt(""), false);
   assert.equal(isVideoExt(undefined), false);
+});
+
+test("MIME_TYPES covers exactly the allowed extensions", () => {
+  assert.deepEqual(Object.keys(MIME_TYPES).sort(), [...ALLOWED_EXTS].sort());
+  assert.equal(MIME_TYPES.mp4, "video/mp4");
+  assert.equal(MIME_TYPES.m4v, "video/mp4");
+  assert.equal(MIME_TYPES.flac, "audio/flac");
+  assert.equal(MIME_TYPES.txt, "text/plain; charset=utf-8");
 });
