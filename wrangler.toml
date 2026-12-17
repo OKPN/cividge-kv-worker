@@ -6,7 +6,7 @@ workers_dev = true
 routes = [
   { pattern = "kv.k7m.f5.si", custom_domain = true },
   { pattern = "misskey-media.okpn.f5.si", custom_domain = true },
-  { pattern = "relay.k7m.f5.si", custom_domain = true }
+  { pattern = "relay1.k7m.f5.si", custom_domain = true }
 ]
 
 # Worker の前で Cache-Control に従うエッジキャッシュを照会する。
@@ -20,7 +20,7 @@ routes = [
 STATIC_RELAY_PUBLIC_HOSTS = "content-relay.pages.dev,testunko.pages.dev,punipuni-media.pages.dev,test-up.pages.dev"
 # The custom-zone endpoint behind the static Pages relay.  Its /r/<file> URL is
 # globally purged when CLOUDFLARE_ZONE_ID and CLOUDFLARE_PURGE_TOKEN are set.
-STATIC_RELAY_BACKEND_HOSTS = "relay.k7m.f5.si"
+STATIC_RELAY_BACKEND_HOSTS = "relay1.k7m.f5.si"
 # 自宅 Kubo の専用ゲートウェイ（Cloudflare Tunnel 経由）
 KUBO_GATEWAY_URL = "https://kubo-gw.k7m.f5.si/ipfs"
 # Keep false unless FILEBASE_IPFS_API_KEY is scoped to a bucket reserved for
