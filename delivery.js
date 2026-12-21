@@ -187,8 +187,8 @@ function base64UrlDecode(value) {
 }
 
 async function getSessionKey(meta) {
-  // passwordHash は KV 内だけに保持する。旧レコードは平文パスワードから一時的に導出する。
-  const material = meta?.passwordHash || (meta?.password ? `legacy:${meta.password}` : "");
+  // passwordHash は KV 内だけに保持する。
+  const material = meta?.passwordHash || "";
   if (!material) return null;
   return crypto.subtle.importKey("raw", new TextEncoder().encode(material), { name: "HMAC", hash: "SHA-256" }, false, ["sign", "verify"]);
 }
@@ -217,7 +217,6 @@ async function verifySessionToken(token, filename, meta) {
 
 async function verifyPassword(inputPassword, meta) {
   if (typeof inputPassword !== "string" || !inputPassword || !meta) return false;
-  if (meta.password && inputPassword === meta.password) return true;
 
   if (meta.passwordHash && meta.passwordSalt) {
     try {
@@ -577,8 +576,8 @@ function hasGlobalPurgeConfiguration(env) {
 
 // アップロード時に台帳へ保存した実寸を、直リンクを事前解析するクライアントへ渡す。
 function setImageDimensionHeaders(headers, meta = {}) {
-  const width = Math.floor(Number(meta.w ?? meta.width));
-  const height = Math.floor(Number(meta.h ?? meta.height));
+  const width = Math.floor(Number(meta.w));
+  const height = Math.floor(Number(meta.h));
   if (width > 0 && height > 0) {
     headers.set("X-Image-Width", String(width));
     headers.set("X-Image-Height", String(height));
@@ -720,8 +719,8 @@ export async function onRequest(context) {
   // 攻撃で上流アクセスを発生させず、エッジ最前線で即座に 404 返却する。
   // Backend is an explicit delivery projection field. A CID never doubles as
   // a storage-kind marker, and a present but malformed projection is 503.
-  const projectedBackend = meta.b || meta.backend;
-  const projectedCid = meta.c_cid || meta.contentCid || targetCid || meta.c || meta.cid || "";
+  const projectedBackend = meta.b;
+  const projectedCid = meta.c_cid || targetCid || meta.c || "";
   if (projectedCid && !/^(Qm[1-9A-HJ-NP-Za-km-z]{44}|b[a-z2-7]{20,})$/.test(projectedCid)) {
     return renderOriginUnavailableResponse(request);
   }
@@ -736,7 +735,7 @@ export async function onRequest(context) {
   }
 
   // ⏳ 時限アップロードの有効期限チェック（期限切れは即座に404、短縮キー e にも対応）
-  const expiresTimestamp = meta.e ? (meta.e * 1000) : meta.expiresAt;
+  const expiresTimestamp = meta.e ? (meta.e * 1000) : null;
   if (expiresTimestamp && Date.now() > Number(expiresTimestamp)) {
     // Expiry is a read-only Link availability decision.  Cleanup is an explicit
     // mutation because this request cannot authoritatively prove final reference.
@@ -744,7 +743,7 @@ export async function onRequest(context) {
   }
 
   // 🌐 配信ドメイン制限チェック（各ドメインは完全独立：設定されたドメイン以外からのアクセスは即座に404で遮断）
-  const allowedDomain = meta.d || meta.allowedHost;
+  const allowedDomain = meta.d;
   if (allowedDomain && typeof allowedDomain === "string" && allowedDomain.trim()) {
     const allowedHostnames = allowedDomain.split(",").map(h => h.trim().toLowerCase().replace(/^https?:\/\//, "").split('/')[0].split(':')[0]).filter(Boolean);
     // 静的入口を正規に経由した場合は、入口側の台帳ホストを検証対象にする。
@@ -755,7 +754,7 @@ export async function onRequest(context) {
   }
 
   // 🔒 パスワード保護の検証ゲート
-  const hasPassword = Boolean(meta.password || meta.passwordHash);
+  const hasPassword = Boolean(meta.passwordHash);
   if (hasPassword) {
     const cookies = parseCookies(request.headers.get("Cookie"));
     const cookieKey = "auth_" + encodeURIComponent(filename);
@@ -912,7 +911,7 @@ export async function onRequest(context) {
   if (isR2) {
     if (env && env.R2_BUCKET) {
       try {
-        const r2Key = meta.s3Key || meta.k_s3 || filename;
+        const r2Key = meta.k_s3 || filename;
         const extLower = extMatch[1].toLowerCase();
         const isVideo = isVideoExt(extLower);
         const isAudio = isAudioExt(extLower);
@@ -1011,7 +1010,7 @@ export async function onRequest(context) {
   } else if (targetCid) {
     candidates.push(targetCid);
   }
-  const effectiveS3Key = meta.k_s3 || meta.s3Key;
+  const effectiveS3Key = meta.k_s3;
   if (effectiveS3Key && !candidates.includes(effectiveS3Key)) candidates.push(effectiveS3Key);
   if (!candidates.includes(filename)) candidates.push(filename);
 
@@ -1058,7 +1057,7 @@ export async function onRequest(context) {
 
   // ⏱️ 登録からの経過時間判定（30秒以内ならアップロード直後の初期同期中とみなす猶予ステート）
   // See: [INV-DELIVERY-001] (台帳存在時の 404 キャッシュ禁止 / Grace Period)
-  const registeredTime = meta.registeredAt || (meta.t ? meta.t * 1000 : 0) || meta.lastModified || 0;
+  const registeredTime = meta.t ? meta.t * 1000 : 0;
   const isWithinGracePeriod = registeredTime > 0 && (Date.now() - registeredTime < 30000);
 
   // Origin-protection cache is independent of the public Cache Policy.

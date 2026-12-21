@@ -68,11 +68,11 @@ function objectRefForExisting(value, metadata = {}) {
 
 function unpackMetadata(name, cid, meta = {}) {
   const flags = meta.f || 0;
-  const isUnpinned = meta.unpinned !== undefined ? Boolean(meta.unpinned) : Boolean(flags & 1);
+  const isUnpinned = Boolean(flags & 1);
   const kuboStatus = meta.kuboStatus || (flags & 2 ? "pinned" : (flags & 4 ? "not_pinned" : null));
-  const size = meta.s !== undefined ? meta.s : (meta.size || 0);
-  const lastModified = meta.t !== undefined ? meta.t * 1000 : (meta.lastModified || Date.now());
-  const expiresAt = meta.e !== undefined ? meta.e * 1000 : (meta.expiresAt || null);
+  const size = meta.s !== undefined ? meta.s : 0;
+  const lastModified = meta.t !== undefined ? meta.t * 1000 : Date.now();
+  const expiresAt = meta.e !== undefined ? meta.e * 1000 : null;
 
   // hostname:filename の形式（別ドメイン用個別キー）かチェック
   const colonIdx = name.indexOf(":");
@@ -83,22 +83,22 @@ function unpackMetadata(name, cid, meta = {}) {
     displayName = name.substring(colonIdx + 1);
   }
 
-  const s3Key = meta.k_s3 || meta.s3Key || displayName;
-  const width = Number(meta.w ?? meta.width) || null;
-  const height = Number(meta.h ?? meta.height) || null;
-  const lastKuboPinAttempt = meta.k !== undefined ? meta.k * 1000 : (meta.lastKuboPinAttempt || null);
-  const civitaiTemporary = meta.ct !== undefined ? Boolean(meta.ct) : Boolean(meta.civitaiTemporary);
+  const s3Key = meta.k_s3 || displayName;
+  const width = Number(meta.w) || null;
+  const height = Number(meta.h) || null;
+  const lastKuboPinAttempt = meta.k !== undefined ? meta.k * 1000 : null;
+  const civitaiTemporary = Boolean(meta.ct);
 
-  const allowedHost = keyHost || meta.d || meta.allowedHost || null;
+  const allowedHost = keyHost || meta.d || null;
 
-  const contentCid = meta.c_cid || meta.contentCid || null;
-  const backend = meta.b || meta.backend || null;
+  const contentCid = meta.c_cid || null;
+  const backend = meta.b || null;
 
   return {
     ...meta,
     rawKey: name,
     displayName,
-    cid: cid || meta.cid || meta.c || "",
+    cid: cid || meta.c || "",
     size,
     s: size,
     lastModified,
@@ -106,7 +106,7 @@ function unpackMetadata(name, cid, meta = {}) {
     unpinned: isUnpinned,
     kuboStatus,
     s3Key,
-    bucket: meta.bk || meta.bucket || null,
+    bucket: meta.bk || null,
     objectId: meta.oid || null,
     contentCid,
     backend,
@@ -309,7 +309,7 @@ export async function onRequestPost(context) {
       }
     } catch (e) {}
 
-    const existingCid = existingValue || (existingMetadata && (existingMetadata.c || existingMetadata.cid)) || "";
+    const existingCid = existingValue || existingMetadata?.c || "";
     if (existingCid && !isRealIpfsCid(existingCid)) {
       return new Response(JSON.stringify({ error: "Existing delivery projection has a non-CID value", code: "INVALID_PROJECTION" }), {
         status: 409, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
@@ -400,8 +400,8 @@ export async function onRequestPost(context) {
       calculatedExpiresAt = Number(expiresAt);
     } else if (ttl && Number(ttl) > 0) {
       calculatedExpiresAt = Date.now() + Number(ttl) * 1000;
-    } else if (existingMetadata && (existingMetadata.e || existingMetadata.expiresAt)) {
-      calculatedExpiresAt = existingMetadata.e ? existingMetadata.e * 1000 : existingMetadata.expiresAt;
+    } else if (existingMetadata?.e) {
+      calculatedExpiresAt = existingMetadata.e * 1000;
     }
     // LinkBinding owns the last acknowledged admin policy. A stale KV read
     // cannot silently turn an unrelated metadata write into an expiry rollback.
@@ -447,26 +447,26 @@ export async function onRequestPost(context) {
 
     // 圧縮メタデータオブジェクト（1レコード数十バイトに極小化）
     // c: cid, s: size, t: lastModified(秒), f: flags(ビット), e: expiresAt(秒), k: lastKuboPinAttempt(秒), d: allowedHost, w/h: image dimensions
-    const inheritedSize = Number(size) || (existingMetadata && (existingMetadata.s || existingMetadata.size)) || 0;
+    const inheritedSize = Number(size) || existingMetadata?.s || 0;
     const inheritedS3Key = body.backend === "filebase_rpc" ? "" :
-      (body.s3Key || (existingMetadata && (existingMetadata.k_s3 || existingMetadata.s3Key)) || key);
-    const inheritedWidth = Math.floor(Number(width)) || (existingMetadata && Math.floor(Number(existingMetadata.w ?? existingMetadata.width))) || 0;
-    const inheritedHeight = Math.floor(Number(height)) || (existingMetadata && Math.floor(Number(existingMetadata.h ?? existingMetadata.height))) || 0;
-    const inheritedContentCid = body.contentCid || body.c_cid || (existingMetadata && (existingMetadata.c_cid || existingMetadata.contentCid)) || "";
-    const inheritedBackend = body.backend || body.b || (existingMetadata && (existingMetadata.b || existingMetadata.backend)) || "";
+      (body.s3Key || existingMetadata?.k_s3 || key);
+    const inheritedWidth = Math.floor(Number(width)) || Math.floor(Number(existingMetadata?.w)) || 0;
+    const inheritedHeight = Math.floor(Number(height)) || Math.floor(Number(existingMetadata?.h)) || 0;
+    const inheritedContentCid = body.contentCid || body.c_cid || existingMetadata?.c_cid || "";
+    const inheritedBackend = body.backend || body.b || existingMetadata?.b || "";
     if (inheritedBackend === "r2" && inheritedS3Key.startsWith("derived/thumbnails/")) {
       return new Response(JSON.stringify({ error: "Derived R2 storage namespace cannot be a public Link", code: "INVALID_STORAGE_ROLE" }), {
         status: 409, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
     }
-    const inheritedBucket = body.bucket || (existingMetadata && (existingMetadata.bk || existingMetadata.bucket)) || "";
+    const inheritedBucket = body.bucket || existingMetadata?.bk || "";
     if (inheritedBackend === "r2" && (!env.R2_BUCKET_NAME || inheritedBucket !== env.R2_BUCKET_NAME)) {
       return new Response(JSON.stringify({ error: "R2 Placement bucket does not match the Worker binding", code: "PLACEMENT_LOCATOR_CONFLICT" }), {
         status: 409, headers: { "Content-Type": "application/json", "Access-Control-Allow-Origin": "*" },
       });
     }
     const civitaiTemporary = body.civitaiTemporary === undefined
-      ? Boolean(existingMetadata?.ct || existingMetadata?.civitaiTemporary)
+      ? Boolean(existingMetadata?.ct)
       : Boolean(body.civitaiTemporary);
     const lifecycle = objectRefForRegistration({
       objectId,
@@ -478,9 +478,9 @@ export async function onRequestPost(context) {
       kuboStatus: finalKuboStatus,
     });
     if (existingMetadata && !body.createOnly) {
-      const oldBackend = existingMetadata.b || existingMetadata.backend;
-      const oldKey = existingMetadata.k_s3 || existingMetadata.s3Key || "";
-      const oldBucket = existingMetadata.bk || existingMetadata.bucket || "";
+      const oldBackend = existingMetadata.b;
+      const oldKey = existingMetadata.k_s3 || "";
+      const oldBucket = existingMetadata.bk || "";
       if ((body.backend && body.backend !== oldBackend) || (body.s3Key && oldKey && body.s3Key !== oldKey) ||
           (body.bucket && oldBucket && body.bucket !== oldBucket)) {
         return new Response(JSON.stringify({ error: "Link policy updates cannot reassign a Placement locator", code: "PLACEMENT_LOCATOR_CONFLICT" }), {

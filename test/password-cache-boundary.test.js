@@ -116,9 +116,9 @@ test("three-second friction applies to wrong password and malformed form, not su
 test("a cache hit never grants freshness beyond remaining Link lifetime", async () => {
   const f = fixture();
   const originalNow = Date.now;
-  const now = originalNow();
+  const now = Math.floor(originalNow() / 1000) * 1000;
   try {
-    f.record.metadata.expiresAt = now + 200_000;
+    f.record.metadata.e = Math.floor((now + 200_000) / 1000);
     Date.now = () => now;
     await f.send();
     Date.now = () => now + 190_000;
