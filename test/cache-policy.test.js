@@ -63,7 +63,7 @@ test("LinkBinding keeps Cache Policy closed and preserves it on expiry-only chan
     put: async (key, value) => values.set(key, structuredClone(value)),
   } });
   const send = async body => binding.fetch(new Request("https://test.invalid/", {
-    method: "POST", body: JSON.stringify({ linkKey: "test-up.pages.dev:file.webp", ...body }),
+    method: "POST", body: JSON.stringify({ linkKey: "relay-a.pages.dev:file.webp", ...body }),
   }));
   const reserved = await (await send({ action: "reserve", objectRef: oid("cache-policy"),
     attemptId: "test" })).json();

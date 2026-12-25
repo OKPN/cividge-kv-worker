@@ -29,7 +29,7 @@ https://<backend>/<marker>/<file>
 ```
 
 The public project name becomes the Pages hostname. For example,
-`--project-name=content-relay` produces `https://content-relay.pages.dev`.
+`--project-name=relay-c` produces `https://relay-c.pages.dev`.
 When deploying a new project name, initialize it first with:
 `npx wrangler pages project create <project-name> --production-branch main`
 
@@ -50,19 +50,19 @@ The resulting rule must look like:
 Deploy:
 
 ```powershell
-npx wrangler pages deploy .\filebase-public-relay --project-name=content-relay
+npx wrangler pages deploy .\filebase-public-relay --project-name=relay-c
 ```
 
 Then verify:
 
 ```powershell
-curl.exe -I "https://content-relay.pages.dev/example.webp?x=random"
+curl.exe -I "https://relay-c.pages.dev/example.webp?x=random"
 ```
 
 The Location must use the backend's `/r/example.webp` path. The query-removal
 rule belongs on the backend custom-domain zone; it must preserve `/r/`.
 
-In Cividge, add and select `https://content-relay.pages.dev` under **Filebase
+In Cividge, add and select `https://relay-c.pages.dev` under **Filebase
 delivery domain**. In the KV Worker configuration, add the public hostname to
 `STATIC_RELAY_PUBLIC_HOSTS` (comma-separated list, e.g. `host1.pages.dev,host2.pages.dev`)
 and the backend hostname to `STATIC_RELAY_BACKEND_HOSTS` when they are not already

@@ -22,8 +22,8 @@ function fixture() {
   return { env, entries, get reads() { return reads; }, get origins() { return origins; },
     set record(value) { record = value; }, get record() { return record; },
     async send(path = "media.webp", options = {}) {
-      const response = await deliver({ request: new Request(`https://relay.example/r/test-up/${path}`, options),
-        env: { ...env, STATIC_RELAY_PUBLIC_HOSTS: "test-up.pages.dev" }, waitUntil: promise => pending.push(promise) });
+      const response = await deliver({ request: new Request(`https://relay.example/r/relay-a/${path}`, options),
+        env: { ...env, STATIC_RELAY_PUBLIC_HOSTS: "relay-a.pages.dev" }, waitUntil: promise => pending.push(promise) });
       await Promise.all(pending.splice(0));
       return response;
     }, restore() { globalThis.caches = prior; } };
@@ -71,7 +71,7 @@ test("negative cache never suppresses a KV-visible new publication", async () =>
 });
 
 test("arbitrary query strings share a cache key but preview has its own representation", () => {
-  const key = path => deliveryCacheRequest(new Request(`https://relay.example/r/test-up/a.mp4${path}`)).url;
+  const key = path => deliveryCacheRequest(new Request(`https://relay.example/r/relay-a/a.mp4${path}`)).url;
   assert.equal(key("?random=one"), key("?random=two"));
   assert.notEqual(key(""), key("?preview=1"));
 });
@@ -198,7 +198,7 @@ test("invalid relay identity does not query KV or origin", async () => {
   const f = fixture();
   try {
     const response = await deliver({ request: new Request("https://relay.example/r/unknown/file.webp"),
-      env: { ...f.env, STATIC_RELAY_PUBLIC_HOSTS: "test-up.pages.dev" }, waitUntil() {} });
+      env: { ...f.env, STATIC_RELAY_PUBLIC_HOSTS: "relay-a.pages.dev" }, waitUntil() {} });
     assert.equal(response.status, 404);
     assert.equal(f.reads, 0);
     assert.equal(f.origins, 0);
@@ -249,9 +249,9 @@ test("purge covers direct and both relay identities without duplicate requests",
   };
   try {
     const env = { CLOUDFLARE_ZONE_ID: "test-zone", CLOUDFLARE_PURGE_TOKEN: "dummy",
-      STATIC_RELAY_PUBLIC_HOSTS: "test-up.pages.dev", STATIC_RELAY_BACKEND_HOSTS: "relay.example" };
-    await purgeHybridCache(new Request("https://admin.example/api/cividge-kv"), env, "test-up.pages.dev:a.webp");
-    assert.deepEqual(calls[0], ["https://relay.example/r/test-up/a.webp", "https://relay.example/r/test-up.pages.dev/a.webp"]);
+      STATIC_RELAY_PUBLIC_HOSTS: "relay-a.pages.dev", STATIC_RELAY_BACKEND_HOSTS: "relay.example" };
+    await purgeHybridCache(new Request("https://admin.example/api/cividge-kv"), env, "relay-a.pages.dev:a.webp");
+    assert.deepEqual(calls[0], ["https://relay.example/r/relay-a/a.webp", "https://relay.example/r/relay-a.pages.dev/a.webp"]);
     await purgeHybridCache(new Request("https://admin.example/api/cividge-kv"), env, "media.example:a.webp");
     assert.deepEqual(calls[1], ["https://media.example/a.webp"]);
   } finally { globalThis.fetch = priorFetch; globalThis.caches = priorCaches; }

@@ -9,7 +9,7 @@ description: >-
 
 # Cloudflare 独自ドメイン登録・設定ガイド
 
-Cloudflare Workers（`cividge-kv-worker` 等）および Cloudflare Pages において、独自ドメイン・サブドメイン（例: `kv.k7m.f5.si`, `misskey-media.okpn.f5.si`）を追加・開通・診断するための標準手順書です。
+Cloudflare Workers（`cividge-kv-worker` 等）および Cloudflare Pages において、独自ドメイン・サブドメイン（例: `kv.example.com`, `media.example.org`）を追加・開通・診断するための標準手順書です。
 
 ---
 
@@ -20,14 +20,14 @@ Cloudflare Workers（`cividge-kv-worker` 等）および Cloudflare Pages にお
 
 ```toml
 routes = [
-  { pattern = "kv.k7m.f5.si", custom_domain = true },
-  { pattern = "misskey-media.okpn.f5.si", custom_domain = true },
-  { pattern = "ipfs-relay.k7m.f5.si", custom_domain = true },
-  { pattern = "relay.k7m.f5.si", custom_domain = true }
+  { pattern = "kv.example.com", custom_domain = true },
+  { pattern = "media.example.org", custom_domain = true },
+  { pattern = "ipfs-relay.example.com", custom_domain = true },
+  { pattern = "relay.example.com", custom_domain = true }
 ]
 ```
 
-> **注意**: 対象ドメインの親ゾーン（例: `f5.si` や `k7m.f5.si`）が同じ Cloudflare アカウントに登録されている必要があります。
+> **注意**: 対象ドメインの親ゾーン（例: `f5.si` や `example.com`）が同じ Cloudflare アカウントに登録されている必要があります。
 
 ### Step 2: デプロイを実行
 Worker ディレクトリで以下を実行します：
@@ -39,8 +39,8 @@ npx wrangler deploy
 出力結果に以下のように表示されれば、Cloudflare 側での Custom Domain 登録・DNS レコード生成・SSL 証明書の発行が自動開始されます：
 ```text
 Deployed cividge-kv-worker triggers:
-  https://cividge-kv-worker.okpn.workers.dev
-  kv.k7m.f5.si (custom domain)
+  https://your-worker.your-subdomain.workers.dev
+  kv.example.com (custom domain)
 ```
 
 ### Step 3: DNS 浸透と接続テスト
@@ -51,14 +51,14 @@ node -e "
 const dns = require('dns');
 const resolver = new dns.Resolver();
 resolver.setServers(['1.1.1.1']);
-resolver.resolve4('kv.k7m.f5.si', (err, addrs) => console.log(err ? err.code : addrs));
+resolver.resolve4('kv.example.com', (err, addrs) => console.log(err ? err.code : addrs));
 "
 ```
 
 ローカル環境の DNS キャッシュをクリアして疎通確認：
 ```bash
 ipconfig /flushdns
-node -e "fetch('https://kv.k7m.f5.si/x7hjsnoh.webp').then(r => console.log(r.status))"
+node -e "fetch('https://kv.example.com/sample-b.webp').then(r => console.log(r.status))"
 ```
 
 ---
@@ -69,11 +69,11 @@ Worker に独自ドメインを通すだけでなく、Cividge のメディア�
 
 ### ① KV 台帳（CIVIDGE_KV）のドメイン別キー
 Cividge では、ドメイン制限や名前空間を分離するため、KV のキー名に `<domain>:<filename>` 形式が用いられます。
-- 例: `kv.k7m.f5.si:x7hjsnoh.webp`
+- 例: `kv.example.com:sample-b.webp`
 - メタデータ: `allowedHost` または `d` に対象ドメインが指定されている場合、そのドメイン以外からのリクエストはエッジで 404 遮断されます。
 
 ### ② 静的 Pages 互換リレー（STATIC_RELAY）の設定
-もし静的 Pages 入口（例: `content-relay.pages.dev`）の後段として独自ドメイン Worker を使う場合、`wrangler.toml` の `[vars]` も確認します：
+もし静的 Pages 入口（例: `relay-c.pages.dev`）の後段として独自ドメイン Worker を使う場合、`wrangler.toml` の `[vars]` も確認します：
 - `STATIC_RELAY_PUBLIC_HOSTS`: 許可する Pages 入口ホスト名一覧
 - `STATIC_RELAY_BACKEND_HOSTS`: リレー先の背後 Worker ホスト名一覧
 

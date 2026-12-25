@@ -15,7 +15,7 @@ Never deploy without verifying the active branch, clean working tree, and post-d
 The frontend is a Vite SPA. **CRITICAL**: Never deploy the root repository folder directly to Pages; it must be built into `dist/` first.
 
 ### Path
-`C:\Users\admin1\dev\cividge`
+`<workspace>\cividge`
 
 ### Safety Rules
 - **Do not bypass build**: Always run `npm run build` before deployment.
@@ -25,7 +25,7 @@ The frontend is a Vite SPA. **CRITICAL**: Never deploy the root repository folde
 ### Workflow
 1. Navigate to directory:
    ```powershell
-   cd C:\Users\admin1\dev\cividge
+   cd <workspace>\cividge
    ```
 2. Check branch and pull latest changes:
    ```powershell
@@ -58,7 +58,7 @@ The frontend is a Vite SPA. **CRITICAL**: Never deploy the root repository folde
 The backend handles KV routing, Ghost Path Shield (404 guard), OGP generation, and IPFS/Filebase delivery.
 
 ### Path
-`C:\Users\admin1\dev\cividge-kv-worker`
+`<workspace>\cividge-kv-worker`
 
 ### Safety Rules
 - **Syntax check before deploy**: Always run `node --check delivery.js` and `server.js`.
@@ -67,7 +67,7 @@ The backend handles KV routing, Ghost Path Shield (404 guard), OGP generation, a
 ### Workflow
 1. Navigate to directory:
    ```powershell
-   cd C:\Users\admin1\dev\cividge-kv-worker
+   cd <workspace>\cividge-kv-worker
    ```
 2. Pull latest changes:
    ```powershell
@@ -85,8 +85,8 @@ The backend handles KV routing, Ghost Path Shield (404 guard), OGP generation, a
    ```
 5. Post-deployment verification (Relay & Media health check):
    ```powershell
-   curl.exe -I -L "https://content-relay.pages.dev/8b1w9ncx.webp"
-   curl.exe -I -L "https://testunko.pages.dev/x7hjsnoh.webp"
+   curl.exe -I -L "https://relay-c.pages.dev/sample-a.webp"
+   curl.exe -I -L "https://relay-b.pages.dev/sample-b.webp"
    ```
    *Both must return `307 Temporary Redirect` followed by `200 OK`.*
 

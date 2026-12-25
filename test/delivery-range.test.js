@@ -88,13 +88,13 @@ test("R2 delivery answers an unsatisfiable Range with 416", async () => {
   assert.equal(res.headers.get("Content-Range"), "bytes */1000");
 });
 
-const R2_ORIGINS = "k7m.f5.si=https://r2-cdn.k7m.f5.si,okpn.f5.si=https://r2-cdn.okpn.f5.si";
+const R2_ORIGINS = "example.com=https://r2-cdn.example.com,example.org=https://r2-cdn.example.org";
 
 test("resolveR2PublicOrigin matches exact or subdomain parent and hides unconfigured relays", () => {
   const env = { R2_PUBLIC_ORIGINS: R2_ORIGINS };
-  assert.equal(resolveR2PublicOrigin(env, "kv.k7m.f5.si"), "https://r2-cdn.k7m.f5.si");
-  assert.equal(resolveR2PublicOrigin(env, "misskey-media.okpn.f5.si"), "https://r2-cdn.okpn.f5.si");
-  assert.equal(resolveR2PublicOrigin(env, "punipuni-media.pages.dev"), null);
+  assert.equal(resolveR2PublicOrigin(env, "kv.example.com"), "https://r2-cdn.example.com");
+  assert.equal(resolveR2PublicOrigin(env, "media.example.org"), "https://r2-cdn.example.org");
+  assert.equal(resolveR2PublicOrigin(env, "relay-d.pages.dev"), null);
 });
 
 test("R2 public video/audio under objects/ 307-redirects to matching R2 custom domain without reading body", async () => {
@@ -107,7 +107,7 @@ test("R2 public video/audio under objects/ 307-redirects to matching R2 custom d
     },
   };
   const res = await deliver({
-    request: new Request("https://misskey-media.okpn.f5.si/clip.mp4", {
+    request: new Request("https://media.example.org/clip.mp4", {
       headers: { Range: "bytes=0-99" },
     }),
     env: {
@@ -123,21 +123,21 @@ test("R2 public video/audio under objects/ 307-redirects to matching R2 custom d
     waitUntil() {},
   });
   assert.equal(res.status, 307);
-  assert.equal(res.headers.get("Location"), "https://r2-cdn.okpn.f5.si/objects/bafy1234567890abcdefghij");
+  assert.equal(res.headers.get("Location"), "https://r2-cdn.example.org/objects/bafy1234567890abcdefghij");
   assert.equal(res.headers.get("Cache-Control"), "no-store");
   assert.equal(getCalled, false);
 });
 
 test("R2 offload redirects static pages relay via receiving host and stays on Worker for expiring links, images, and missing R2 objects", async () => {
   const baseBucket = mockR2Bucket();
-  // 1. Static pages relay (/r/punipuni-media/...) uses receiving host (relay.k7m.f5.si -> r2-cdn.k7m.f5.si)
+  // 1. Static pages relay (/r/relay-d/...) uses receiving host (relay.example.com -> r2-cdn.example.com)
   const relayRes = await deliver({
-    request: new Request("https://relay.k7m.f5.si/r/punipuni-media/clip.mp4"),
+    request: new Request("https://relay.example.com/r/relay-d/clip.mp4"),
     env: {
-      STATIC_RELAY_PUBLIC_HOSTS: "punipuni-media.pages.dev",
+      STATIC_RELAY_PUBLIC_HOSTS: "relay-d.pages.dev",
       R2_PUBLIC_ORIGINS: R2_ORIGINS,
       CIVIDGE_KV: {
-        getWithMetadata: async (key) => (key === "punipuni-media.pages.dev:clip.mp4"
+        getWithMetadata: async (key) => (key === "relay-d.pages.dev:clip.mp4"
           ? { value: "", metadata: { b: "r2", k_s3: "objects/bafy1234567890abcdefghij" } }
           : { value: null, metadata: null }),
       },
@@ -146,11 +146,11 @@ test("R2 offload redirects static pages relay via receiving host and stays on Wo
     waitUntil() {},
   });
   assert.equal(relayRes.status, 307);
-  assert.equal(relayRes.headers.get("Location"), "https://r2-cdn.k7m.f5.si/objects/bafy1234567890abcdefghij");
+  assert.equal(relayRes.headers.get("Location"), "https://r2-cdn.example.com/objects/bafy1234567890abcdefghij");
 
   // 2. Expiring link stays on Worker
   const expRes = await deliver({
-    request: new Request("https://kv.k7m.f5.si/clip.mp4"),
+    request: new Request("https://kv.example.com/clip.mp4"),
     env: {
       R2_PUBLIC_ORIGINS: R2_ORIGINS,
       CIVIDGE_KV: {
@@ -167,7 +167,7 @@ test("R2 offload redirects static pages relay via receiving host and stays on Wo
 
   // 3. Image stays on Worker
   const imgRes = await deliver({
-    request: new Request("https://kv.k7m.f5.si/pic.webp"),
+    request: new Request("https://kv.example.com/pic.webp"),
     env: {
       R2_PUBLIC_ORIGINS: R2_ORIGINS,
       CIVIDGE_KV: {
@@ -184,7 +184,7 @@ test("R2 offload redirects static pages relay via receiving host and stays on Wo
 
   // 4. Missing R2 object does not 307
   const missRes = await deliver({
-    request: new Request("https://kv.k7m.f5.si/missing.mp4"),
+    request: new Request("https://kv.example.com/missing.mp4"),
     env: {
       R2_PUBLIC_ORIGINS: R2_ORIGINS,
       CIVIDGE_KV: {

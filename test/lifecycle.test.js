@@ -196,7 +196,7 @@ test("an older cached HTML 404 with a dependent image is replaced", async () => 
 });
 
 test("relay probe identifies only the uniquely allowed canonical public host", async () => {
-  const env = { STATIC_RELAY_PUBLIC_HOSTS: "content-relay.pages.dev,content-cache.pages.dev" };
+  const env = { STATIC_RELAY_PUBLIC_HOSTS: "relay-c.pages.dev,content-cache.pages.dev" };
   const correct = await deliver(context("https://relay.example/r/content-cache/404-character.webp", env));
   assert.equal(correct.status, 200);
   assert.equal(correct.headers.get("x-cividge-relay-host"), "content-cache.pages.dev");
@@ -375,10 +375,10 @@ test("failed LinkBinding commit never publishes a KV projection", async () => {
 });
 
 test("creating an alias projection leaves the source Link and projection intact", async () => {
-  const source = "test-up.pages.dev:shared.webp";
-  const alias = "testunko.pages.dev:shared.webp";
+  const source = "relay-a.pages.dev:shared.webp";
+  const alias = "relay-b.pages.dev:shared.webp";
   const records = new Map([
-    [source, { value: "", metadata: { b: "r2", bk: "cividge", d: "test-up.pages.dev", k_s3: "shared.webp", oid: oid("r2:shared.webp"), s: 10 } }],
+    [source, { value: "", metadata: { b: "r2", bk: "cividge", d: "relay-a.pages.dev", k_s3: "shared.webp", oid: oid("r2:shared.webp"), s: 10 } }],
   ]);
   const kv = memoryKv(records);
   const state = newLifecycle(oid("r2:shared.webp"), [
@@ -599,13 +599,13 @@ test("createLink adds peer Links without changing an existing peer", () => {
   const state = newLifecycle(oid("r2:shared.webp"), [
     { kind: "r2", executor: "worker", locator: { bucket: "cividge", key: "shared.webp" } },
   ]);
-  addLink(state, "test-up.pages.dev:shared.webp");
+  addLink(state, "relay-a.pages.dev:shared.webp");
   const beforePlacement = structuredClone(state.placements.r2);
-  addLink(state, "testunko.pages.dev:shared.webp");
-  assert.deepEqual(state.links, ["test-up.pages.dev:shared.webp", "testunko.pages.dev:shared.webp"]);
+  addLink(state, "relay-b.pages.dev:shared.webp");
+  assert.deepEqual(state.links, ["relay-a.pages.dev:shared.webp", "relay-b.pages.dev:shared.webp"]);
   assert.deepEqual(state.placements.r2, beforePlacement);
-  addLink(state, "testunko.pages.dev:shared.webp");
-  assert.deepEqual(state.links, ["test-up.pages.dev:shared.webp", "testunko.pages.dev:shared.webp"]);
+  addLink(state, "relay-b.pages.dev:shared.webp");
+  assert.deepEqual(state.links, ["relay-a.pages.dev:shared.webp", "relay-b.pages.dev:shared.webp"]);
 });
 
 test("a confirmed Filebase re-upload can re-acquire a released ObjectRef and recreate the same Link", () => {
@@ -677,10 +677,10 @@ test("same-host alternate name is a peer Link and preserves the source Link", ()
   const state = newLifecycle(oid("r2:source.webp"), [
     { kind: "r2", executor: "worker", locator: { bucket: "cividge", key: "source.webp" } },
   ]);
-  addLink(state, "test-up.pages.dev:source.webp");
-  addLink(state, "test-up.pages.dev:alternate.webp");
-  assert.equal(state.links.includes("test-up.pages.dev:source.webp"), true);
-  assert.equal(state.links.includes("test-up.pages.dev:alternate.webp"), true);
+  addLink(state, "relay-a.pages.dev:source.webp");
+  addLink(state, "relay-a.pages.dev:alternate.webp");
+  assert.equal(state.links.includes("relay-a.pages.dev:source.webp"), true);
+  assert.equal(state.links.includes("relay-a.pages.dev:alternate.webp"), true);
 });
 
 test("an abandoned Kubo acquisition claim becomes retryable without inferring PRESENT", () => {

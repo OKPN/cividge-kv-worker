@@ -35,18 +35,18 @@ function requestWithToken(token) {
 test("upload authentication accepts either configured upload-only token", () => {
   const env = {
     UPLOAD_TOKEN: "production-upload-token",
-    TEST_UPLOAD_TOKEN: "test-upload-token",
+    TEST_UPLOAD_TOKEN: "relay-aload-token",
     ADMIN_API_TOKEN: "admin-token",
   };
 
   assert.equal(verifyUploadAuth(requestWithToken("production-upload-token"), env), true);
-  assert.equal(verifyUploadAuth(requestWithToken("test-upload-token"), env), true);
+  assert.equal(verifyUploadAuth(requestWithToken("relay-aload-token"), env), true);
 });
 
 test("upload authentication never treats the admin token as an upload token", () => {
   const env = {
     UPLOAD_TOKEN: "production-upload-token",
-    TEST_UPLOAD_TOKEN: "test-upload-token",
+    TEST_UPLOAD_TOKEN: "relay-aload-token",
     ADMIN_API_TOKEN: "admin-token",
   };
 
@@ -207,7 +207,7 @@ test("R2 upload publishes its canonical Link through the in-process registry", a
   const records = new Map();
   const objects = new Map();
   const env = {
-    TEST_UPLOAD_TOKEN: "test-upload-token",
+    TEST_UPLOAD_TOKEN: "relay-aload-token",
     ADMIN_API_TOKEN: "admin-token",
     R2_BUCKET_NAME: "cividge",
     R2_BUCKET: {
@@ -223,11 +223,11 @@ test("R2 upload publishes its canonical Link through the in-process registry", a
   env.LINK_BINDING = memoryNamespace(LinkBinding, env);
   const bytes = new TextEncoder().encode("fresh-r2-object");
   const request = new Request(
-    "https://worker.example/api/upload?storage=r2&domain=test-up.pages.dev&naming=original",
+    "https://worker.example/api/upload?storage=r2&domain=relay-a.pages.dev&naming=original",
     {
       method: "POST",
       headers: {
-        Authorization: "Bearer test-upload-token",
+        Authorization: "Bearer relay-aload-token",
         "Content-Type": "image/webp",
         "X-Upload-Filename": "fresh.webp",
       },
@@ -238,12 +238,12 @@ test("R2 upload publishes its canonical Link through the in-process registry", a
   const response = await onRequestPost({ request, env, waitUntil() {} });
   const payload = await response.json();
   assert.equal(response.status, 200);
-  assert.equal(payload.url, "https://test-up.pages.dev/fresh.webp");
-  assert.equal(records.has("test-up.pages.dev:fresh.webp"), true);
+  assert.equal(payload.url, "https://relay-a.pages.dev/fresh.webp");
+  assert.equal(records.has("relay-a.pages.dev:fresh.webp"), true);
   const cid = await calculateUploadCid(bytes);
   const objectRef = await objectIdFromBytes(bytes);
   const lifecycle = (await callLifecycle(env, { action: "inspect", objectRef })).lifecycle;
-  assert.deepEqual(lifecycle.links, ["test-up.pages.dev:fresh.webp"]);
+  assert.deepEqual(lifecycle.links, ["relay-a.pages.dev:fresh.webp"]);
   assert.equal(lifecycle.placements.r2.state, "PRESENT");
   assert.equal(objects.has(`objects/${cid}`), true);
 });
@@ -418,7 +418,7 @@ test("same final bytes uploaded to R2 and Filebase converge on one ObjectLifecyc
 test("archive and unknown extensions are rejected, never silently renamed to .webp", async () => {
   const records = new Map();
   const env = {
-    TEST_UPLOAD_TOKEN: "test-upload-token",
+    TEST_UPLOAD_TOKEN: "relay-aload-token",
     ADMIN_API_TOKEN: "test-admin-token",
     R2_BUCKET_NAME: "cividge",
     R2_BUCKET: { async put() { throw new Error("must not PUT a rejected upload"); }, async head() { return null; } },
@@ -433,7 +433,7 @@ test("archive and unknown extensions are rejected, never silently renamed to .we
     const response = await onRequestPost({ env, waitUntil() {}, request: new Request(
       "https://worker.example/api/upload?storage=r2&domain=public.example&naming=original", {
         method: "POST",
-        headers: { Authorization: "Bearer test-upload-token", "X-Upload-Filename": filename, "Content-Type": "application/octet-stream" },
+        headers: { Authorization: "Bearer relay-aload-token", "X-Upload-Filename": filename, "Content-Type": "application/octet-stream" },
         body: "bytes",
       }) });
     assert.equal(response.status, 400, filename);
