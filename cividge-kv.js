@@ -808,9 +808,13 @@ export async function purgeHybridCache(request, env, key) {
   const globalUrlsToPurge = backendRelayOrigins.flatMap(origin =>
     relayTargetPaths.map(path => `${origin}${path}`)
   );
-  // Direct custom-domain delivery has no /r/ wrapper. pages.dev belongs to
-  // Cloudflare's zone, not the administrator's purge zone.
-  if (keyHost && !keyHost.endsWith(".pages.dev") && !keyHost.endsWith(".workers.dev")) {
+  // Direct custom-domain delivery has no /r/ wrapper. Hosts listed in
+  // STATIC_RELAY_PUBLIC_HOSTS (and *.pages.dev / *.workers.dev) belong to
+  // external static-relay zones, not the administrator's purge zone.
+  const isExternalRelay = Boolean(
+    keyHost && (relayHosts.includes(keyHost) || keyHost.endsWith(".pages.dev") || keyHost.endsWith(".workers.dev"))
+  );
+  if (keyHost && !isExternalRelay) {
     globalUrlsToPurge.push(`https://${keyHost}${targetPath}`);
   }
 
