@@ -130,9 +130,9 @@ test("R2 public video/audio under objects/ 307-redirects to matching R2 custom d
 
 test("R2 offload redirects static pages relay via receiving host and stays on Worker for expiring links, images, and missing R2 objects", async () => {
   const baseBucket = mockR2Bucket();
-  // 1. Static pages relay (/r/relay-d/...) uses receiving host (relay.example.com -> r2-cdn.example.com)
+  // 1. Static pages relay (/r/relay-d.pages.dev/...) uses receiving host (relay.example.com -> r2-cdn.example.com)
   const relayRes = await deliver({
-    request: new Request("https://relay.example.com/r/relay-d/clip.mp4"),
+    request: new Request("https://relay.example.com/r/relay-d.pages.dev/clip.mp4"),
     env: {
       STATIC_RELAY_PUBLIC_HOSTS: "relay-d.pages.dev",
       R2_PUBLIC_ORIGINS: R2_ORIGINS,

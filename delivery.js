@@ -633,7 +633,7 @@ export async function onRequest(context) {
 
   // 静的 Pages 互換レイヤーは query ではなく内部パスで印を渡す。
   // 背後ドメイン側で query を捨てても、どの公開入口の台帳を参照すべきか失わない。
-  // サポートする形式は一つだけ: /r/<relay-name>/<file>。
+  // サポートする形式は一つだけ: /r/<full-relay-host>/<file>。
   // relay identifier は輸送情報であり、canonical Link identity ではない。
   const STATIC_RELAY_PATH_PREFIX = "r/";
   let rawFilename = pathname.replace(/^\/+/, "");
@@ -644,10 +644,8 @@ export async function onRequest(context) {
     const slashIdx = rawFilename.indexOf("/");
     if (slashIdx === -1) return renderNotFoundResponse(request, 86400, context);
     const segment = rawFilename.slice(0, slashIdx).toLowerCase();
-    const exact = allowedRelayHosts.filter((h) => h === segment);
-    const matches = exact.length ? exact : allowedRelayHosts.filter((h) => h.split(".")[0] === segment);
-    if (matches.length !== 1) return renderNotFoundResponse(request, 86400, context);
-    pathRelayHost = matches[0];
+    if (!allowedRelayHosts.includes(segment)) return renderNotFoundResponse(request, 86400, context);
+    pathRelayHost = segment;
     rawFilename = rawFilename.slice(slashIdx + 1);
   }
   if (rawFilename.startsWith("404-character.")) {

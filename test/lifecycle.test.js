@@ -197,15 +197,18 @@ test("an older cached HTML 404 with a dependent image is replaced", async () => 
 
 test("relay probe identifies only the uniquely allowed canonical public host", async () => {
   const env = { STATIC_RELAY_PUBLIC_HOSTS: "relay-c.pages.dev,content-cache.pages.dev" };
-  const correct = await deliver(context("https://relay.example/r/content-cache/404-character.webp", env));
+  const correct = await deliver(context("https://relay.example/r/content-cache.pages.dev/404-character.webp", env));
   assert.equal(correct.status, 200);
   assert.equal(correct.headers.get("x-cividge-relay-host"), "content-cache.pages.dev");
-  const wrong = await deliver(context("https://relay.example/r/unknown/404-character.webp", env));
+  const shortRejected = await deliver(context("https://relay.example/r/content-cache/404-character.webp", env));
+  assert.equal(shortRejected.status, 404);
+  const wrong = await deliver(context("https://relay.example/r/unknown.pages.dev/404-character.webp", env));
   assert.equal(wrong.status, 404);
-  const ambiguous = await deliver(context("https://relay.example/r/content-cache/404-character.webp", {
-    STATIC_RELAY_PUBLIC_HOSTS: "content-cache.pages.dev,content-cache.example",
+  const sameLabelDistinctHost = await deliver(context("https://relay.example/r/content-cache.web.app/404-character.webp", {
+    STATIC_RELAY_PUBLIC_HOSTS: "content-cache.pages.dev,content-cache.web.app",
   }));
-  assert.equal(ambiguous.status, 404);
+  assert.equal(sameLabelDistinctHost.status, 200);
+  assert.equal(sameLabelDistinctHost.headers.get("x-cividge-relay-host"), "content-cache.web.app");
 });
 
 test("relay identity probe bypasses a stale cached character 404", async () => {
@@ -215,7 +218,7 @@ test("relay identity probe bypasses a stale cached character 404", async () => {
     put: async () => {},
   } };
   try {
-    const response = await deliver(context("https://relay.example/r/content-cache/404-character.webp", {
+    const response = await deliver(context("https://relay.example/r/content-cache.pages.dev/404-character.webp", {
       STATIC_RELAY_PUBLIC_HOSTS: "content-cache.pages.dev",
     }));
     assert.equal(response.status, 200);

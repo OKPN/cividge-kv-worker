@@ -800,10 +800,7 @@ export async function purgeHybridCache(request, env, key) {
     .split(",").map(h => h.trim().toLowerCase()).filter(Boolean);
   const encodedFile = encodeURIComponent(pureFilename);
   const relayTargetPaths = keyHost && relayHosts.includes(keyHost)
-    ? [
-        `/r/${keyHost.split(".")[0]}/${encodedFile}`,
-        `/r/${keyHost}/${encodedFile}`,
-      ]
+    ? [`/r/${keyHost}/${encodedFile}`]
     : [];
   const globalUrlsToPurge = backendRelayOrigins.flatMap(origin =>
     relayTargetPaths.map(path => `${origin}${path}`)
